@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Analytics } from '@vercel/analytics/react';
 import { Sun, Moon, Command, ArrowDown, ArrowUpRight, Activity } from 'lucide-react';
 import { PROFILE } from './data/portfolioData';
 import { InteractiveConsole } from './components/InteractiveConsole';
@@ -344,6 +345,7 @@ export function App() {
         onToggleTheme={toggleTheme}
         onTestRingKey={(k) => setExternalRingKey(k)}
       />
+      <Analytics />
     </div>
   );
 }
