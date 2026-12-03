@@ -2002,5 +2002,6 @@
   // --- Boot ---
   resizeCanvas();
   generateTree();
+  setMode('3d');
   requestAnimationFrame(render);
 })();

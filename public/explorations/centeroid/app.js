@@ -1653,4 +1653,5 @@
   analyzeTree();
   resizeCanvas();
   fitView();
+  setViewMode('3d');
 })();
