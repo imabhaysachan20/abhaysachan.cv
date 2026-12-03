@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tree diameter — Random tree simulation</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Simulation controls">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="8" cy="3" r="1.75"/>
+            <circle cx="3.5" cy="12" r="1.75"/>
+            <circle cx="12.5" cy="12" r="1.75"/>
+            <path d="M7.1 4.5L4.4 10.5M8.9 4.5L11.6 10.5"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-name">Tree diameter</span>
+          <span class="brand-meta">Graph simulation</span>
+        </div>
+      </div>
+
+      <div class="sidebar-scroll">
+        <section class="control-group">
+          <h2 class="group-title">Generator</h2>
+
+          <div class="field">
+            <label class="field-label" for="gen-method">Algorithm</label>
+            <select id="gen-method" class="select-input">
+              <option value="prufer">Prüfer sequence (uniform)</option>
+              <option value="attachment">Random attachment</option>
+              <option value="bounded">Bounded degree (max 3)</option>
+              <option value="caterpillar">Caterpillar spine</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <div class="field-row">
+              <label class="field-label" for="node-count">Nodes</label>
+              <span id="node-count-val" class="mono-value">20</span>
+            </div>
+            <input id="node-count" class="range-input" type="range" min="5" max="60" value="20" step="1">
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="seed-input">Seed</label>
+            <div class="seed-row">
+              <input id="seed-input" class="text-input mono-value" type="text" value="4207" aria-label="Random seed">
+              <button id="btn-random-seed" class="icon-btn" type="button" title="New random seed" aria-label="New random seed">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+                  <path d="M3 3v5h5"/>
+                  <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/>
+                  <path d="M16 16h5v5"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <button id="btn-generate" class="btn btn-primary" type="button">
+            Generate tree
+          </button>
+        </section>
+
+        <section class="control-group" id="solver-2d-panel">
+          <h2 class="group-title">Algorithm</h2>
+
+          <div class="field">
+            <label class="field-label" for="solve-method">Method</label>
+            <select id="solve-method" class="select-input">
+              <option value="double-bfs">Double BFS (2-pass)</option>
+              <option value="tree-dp">Tree DP (bottom-up)</option>
+              <option value="onion-peeling">Onion peeling (center)</option>
+            </select>
+          </div>
+        </section>
+
+        <section class="control-group hidden" id="solver-3d-panel">
+          <h2 class="group-title">3D visualization</h2>
+
+          <div class="mode-switch mode-switch-full" role="tablist" aria-label="3D simulation mode">
+            <button id="mode-3d-lift" class="mode-btn active" type="button" role="tab" aria-selected="true">String lift</button>
+            <button id="mode-3d-onion" class="mode-btn" type="button" role="tab" aria-selected="false">Onion peeling</button>
+          </div>
+
+          <div class="lift-steps" id="lift-steps-wrap">
+            <button id="btn-3d-heap" class="btn btn-secondary btn-left" type="button">
+              <span class="keycap">0</span>
+              <span>Drop to table heap</span>
+            </button>
+            <button id="btn-3d-lift1" class="btn btn-secondary btn-left" type="button">
+              <span class="keycap">1</span>
+              <span id="label-3d-lift1">Lift by knot 0</span>
+            </button>
+            <button id="btn-3d-lift2" class="btn btn-secondary btn-left" type="button" disabled>
+              <span class="keycap">2</span>
+              <span id="label-3d-lift2">Grab lowest knot</span>
+            </button>
+            <button id="btn-3d-center" class="btn btn-secondary btn-left" type="button">
+              <span class="keycap">C</span>
+              <span id="label-3d-center">Lift by center</span>
+            </button>
+          </div>
+
+          <div class="field">
+            <div class="field-row">
+              <label class="field-label" for="spread-3d">Branch spread</label>
+              <span id="spread-3d-val" class="mono-value">1.0x</span>
+            </div>
+            <input id="spread-3d" class="range-input" type="range" min="0.4" max="2.2" value="1.0" step="0.1">
+          </div>
+
+          <label class="toggle-row" for="toggle-3d-spine">
+            <span class="field-label" id="label-3d-spine">Highlight main spine</span>
+            <input id="toggle-3d-spine" type="checkbox" class="toggle-check" checked>
+          </label>
+        </section>
+
+        <section class="control-group" id="playback-panel">
+          <div class="field">
+            <div class="field-row">
+              <label class="field-label" for="speed-select">Playback speed</label>
+              <span id="speed-label" class="mono-value">1x</span>
+            </div>
+            <input id="speed-select" class="range-input" type="range" min="1" max="4" value="2" step="1">
+          </div>
+
+          <div class="playback-bar">
+            <button id="btn-step-back" class="btn btn-secondary btn-icon" type="button" title="Step back" aria-label="Step back">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="19 20 9 12 19 4 19 20"/>
+                <line x1="5" y1="19" x2="5" y2="5"/>
+              </svg>
+            </button>
+            <button id="btn-play" class="btn btn-secondary btn-grow" type="button">
+              <svg id="icon-play" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="6 3 20 12 6 21 6 3"/>
+              </svg>
+              <svg id="icon-pause" class="hidden" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="6" y="4" width="4" height="16"/>
+                <rect x="14" y="4" width="4" height="16"/>
+              </svg>
+              <span id="play-label">Run solver</span>
+            </button>
+            <button id="btn-step-fwd" class="btn btn-secondary btn-icon" type="button" title="Step forward" aria-label="Step forward">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="5 4 15 12 5 20 5 4"/>
+                <line x1="19" y1="5" x2="19" y2="19"/>
+              </svg>
+            </button>
+            <button id="btn-reset" class="btn btn-secondary btn-icon" type="button" title="Reset solver" aria-label="Reset solver">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+                <path d="M3 3v5h5"/>
+              </svg>
+            </button>
+          </div>
+        </section>
+
+        <section class="control-group">
+          <div class="field-row">
+            <h2 class="group-title">Execution trace</h2>
+            <span id="step-counter" class="mono-value muted">0 / 0</span>
+          </div>
+          <div id="trace-box" class="trace-box">
+            <p id="trace-desc" class="trace-desc">Click Run solver or Step forward to watch the algorithm find the longest shortest path.</p>
+          </div>
+          <div id="path-readout" class="path-readout hidden">
+            <div class="field-row">
+              <span class="field-label" id="paths-heading">Diameter paths</span>
+              <button id="btn-show-all-paths" class="text-btn hidden" type="button">Show all</button>
+            </div>
+            <div id="path-list" class="path-list" role="listbox" aria-label="All diameter paths"></div>
+          </div>
+        </section>
+
+        <section class="control-group">
+          <h2 class="group-title">Legend</h2>
+          <ul class="legend-list" id="legend-list">
+            <li class="legend-item">
+              <span class="dot dot-idle"></span>
+              <span>Unvisited node</span>
+            </li>
+            <li class="legend-item">
+              <span class="dot dot-pass1"></span>
+              <span>Pass 1 visited</span>
+            </li>
+            <li class="legend-item">
+              <span class="dot dot-frontier"></span>
+              <span>Active frontier</span>
+            </li>
+            <li class="legend-item">
+              <span class="dot dot-endpoint"></span>
+              <span>Endpoint (u or v)</span>
+            </li>
+            <li class="legend-item">
+              <span class="dot dot-diameter"></span>
+              <span>Diameter path</span>
+            </li>
+            <li class="legend-item">
+              <span class="dot dot-center"></span>
+              <span>Center node</span>
+            </li>
+          </ul>
+        </section>
+      </div>
+    </aside>
+
+    <main class="stage-area">
+      <header class="topbar">
+        <div class="stat-strip">
+          <div class="stat-item">
+            <span class="stat-label">Diameter</span>
+            <span id="stat-diameter" class="stat-value accent-text">—</span>
+          </div>
+          <div class="stat-divider" aria-hidden="true"></div>
+          <div class="stat-item">
+            <span class="stat-label">Total paths</span>
+            <span id="stat-total-paths" class="stat-value">—</span>
+          </div>
+          <div class="stat-divider" aria-hidden="true"></div>
+          <div class="stat-item">
+            <span class="stat-label">Endpoints</span>
+            <span id="stat-endpoints" class="stat-value">—</span>
+          </div>
+          <div class="stat-divider" aria-hidden="true"></div>
+          <div class="stat-item">
+            <span class="stat-label">Nodes / edges</span>
+            <span id="stat-counts" class="stat-value">20 / 19</span>
+          </div>
+          <div class="stat-divider" aria-hidden="true"></div>
+          <div class="stat-item">
+            <span class="stat-label" id="stat-root-label">Start node</span>
+            <span id="stat-root" class="stat-value">0</span>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <div class="mode-switch" role="tablist" aria-label="View mode">
+            <button id="mode-2d" class="mode-btn active" type="button" role="tab" aria-selected="true">2D Graph</button>
+            <button id="mode-3d" class="mode-btn" type="button" role="tab" aria-selected="false">3D View</button>
+          </div>
+          <button id="btn-fit" class="btn btn-secondary btn-sm" type="button" title="Center and fit tree">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M15 3h6v6"/>
+              <path d="M9 21H3v-6"/>
+              <path d="M21 3l-7 7"/>
+              <path d="M3 21l7-7"/>
+            </svg>
+            <span>Fit view</span>
+          </button>
+          <button id="btn-instant" class="btn btn-secondary btn-sm" type="button">
+            Solve now
+          </button>
+        </div>
+      </header>
+
+      <div class="canvas-wrap" id="canvas-wrap">
+        <canvas id="tree-canvas"></canvas>
+        <canvas id="tree-canvas-3d" class="hidden"></canvas>
+        <div class="canvas-controls hidden" id="cam-3d-controls" aria-label="3D camera controls">
+          <button id="btn-3d-zoom-in" class="icon-btn" type="button" title="Zoom in" aria-label="Zoom in">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/>
+            </svg>
+          </button>
+          <button id="btn-3d-zoom-out" class="icon-btn" type="button" title="Zoom out" aria-label="Zoom out">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8" y1="11" x2="14" y2="11"/>
+            </svg>
+          </button>
+          <button id="btn-3d-pan-up" class="icon-btn" type="button" title="Pan up" aria-label="Pan up">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="18 15 12 9 6 15"/>
+            </svg>
+          </button>
+          <button id="btn-3d-pan-down" class="icon-btn" type="button" title="Pan down" aria-label="Pan down">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="6 9 12 15 18 9"/>
+            </svg>
+          </button>
+        </div>
+        <div class="canvas-hint" id="canvas-hint">
+          Drag any node to rearrange · Click a node to set start root
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+  <script src="string3d.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
